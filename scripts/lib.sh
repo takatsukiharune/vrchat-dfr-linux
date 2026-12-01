@@ -65,9 +65,30 @@ apply_variant_patches() {  # DIR VARIANT
       return 1
     }
   done
+  # Some patches change DXVK's submodules (GE-Proton11-15 patches subprojects/dxbc-spirv).
+  # Commit those in the submodule, innermost first, so that the commit below records
+  # them and checkout_dxvk undoes them. Otherwise they stay behind as uncommitted changes,
+  # and DXVK's `git describe --dirty` marks the DLL's version.
+  local path
+  while IFS= read -r path; do
+    git -C "$path" add -A
+    git -C "$path" diff --cached --quiet || git -C "$path" \
+      -c user.name="$GIT_COMMITTER_NAME" -c user.email="$GIT_COMMITTER_EMAIL" \
+      commit -q --date="${GIT_COMMITTER_DATE:-now}" -m "DXVK patches of $2"
+  done < <(git submodule foreach -q --recursive 'echo "$displaypath"' | tac)
   git add -A
   git -c user.name="$GIT_COMMITTER_NAME" -c user.email="$GIT_COMMITTER_EMAIL" \
     commit -q --allow-empty --date="${GIT_COMMITTER_DATE:-now}" -m "DXVK patches of $2"
+}
+
+# Checks out COMMIT in the clone in the current directory, with the initialized
+# submodules as COMMIT records them and no files left from an earlier checkout.
+# Pass --init to initialize all submodules first.
+checkout_dxvk() {  # COMMIT [--init]
+  git checkout -q -f --detach "$1" || return 1
+  git clean -q -fd -e '/build-*'
+  git submodule update -q ${2:+"$2"} --recursive --force || return 1
+  git submodule foreach -q --recursive 'git clean -q -fdx'
 }
 
 # Newest release tag of a variant: latest_variant 'GE-Proton*' or 'cachyos-*-slr'.

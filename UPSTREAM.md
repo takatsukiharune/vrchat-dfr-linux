@@ -23,6 +23,15 @@ CachyOS/proton-cachyos at the release tag, in name order. Builds with the ten
 patches of GE-Proton11-12 and the three of cachyos-11.0-20261015-slr pass the
 end-to-end test.
 
+A release's patches can change DXVK's submodules. GE-Proton11-15 patches
+`subprojects/dxbc-spirv`. `build-dxvk.sh` commits such changes inside the
+submodule and resets the submodules on every checkout, so the next build does
+not inherit them. The patches apply to GE-Proton11-15 at `1011dd97` and to
+GE-Proton11-16 at `a541938e`, and both builds compile. GE-Proton11-15 pins the
+commit tagged `v3.2`. `build-dxvk.sh` names the base with `git describe
+--long`, so the version is `v3.2-0-g1011dd974` and still names the commit. The
+installer matches DLLs to a Proton build by that commit.
+
 The patch also includes the VRS tile-capacity fix from local DXVK commit
 `1e25cb242d23be9f5455dca11d8a0761d1c6daab`. Attachment capacity scales with
 the GPU's texel size to cover at least 8192 pixels per axis, subject to the

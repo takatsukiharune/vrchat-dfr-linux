@@ -55,16 +55,15 @@ if [[ -n "$variant" ]]; then
 fi
 git fetch -q --tags origin HEAD
 base="$(resolve_dxvk_ref "${ref:-$pinned}")" || exit 1
-base_version="$(git describe "$base")"
+# With --long, the version names the commit even when a tag points at it. The installer matches that commit.
+base_version="$(git describe --long "$base")"
 
 # With a fixed identity and date, the same base and patches give the same commits.
 export GIT_COMMITTER_NAME="vrchat-dfr-linux" GIT_COMMITTER_EMAIL="vrchat-dfr-linux@users.noreply.github.com"
 export GIT_COMMITTER_DATE="2000-01-01T00:00:00Z"
 git am -q --abort 2>/dev/null || true
-git checkout -q -f --detach "$base"
-git clean -q -fd -e '/build-*'
-# Before any commit is made here, or `git add` would record stale submodules.
-git submodule update -q --init --recursive
+# Check out the submodules before any commit is made here, or `git add` would record stale ones.
+checkout_dxvk "$base" --init || { echo "Cannot check out DXVK $base_version with its submodules." >&2; exit 1; }
 if [[ -n "$variant" ]]; then
   apply_variant_patches "$work/.git/variant-patches" "$variant" || exit 1
   base_version+="-$variant"

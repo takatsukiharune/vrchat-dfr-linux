@@ -50,8 +50,8 @@ case "${1:-}" in
           ref="$(cat "$scratch/variant/commit")" variant="$target" ;;
       esac
       base="$(resolve_dxvk_ref "$ref")" || { echo "FETCH     $target"; failed=1; continue; }
-      git checkout -q -f --detach "$base"
-      git clean -q -fd
+      # A release's DXVK patches can change DXVK's submodules, so a release check initializes them.
+      checkout_dxvk "$base" ${variant:+--init} || { echo "FETCH     $target"; failed=1; continue; }
       label="$(git rev-parse --short HEAD)"
       if [[ -n "$variant" ]]; then
         label+=" + $target"
